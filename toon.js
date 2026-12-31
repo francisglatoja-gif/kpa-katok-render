@@ -2377,15 +2377,15 @@ const CC_PINOY_CAST = {
     wrinkles: true,
     noBelt: true,
   },
-  // Ang Nasa Upuan (Lolo Entity) — Pale ash skin, faded barong Tagalog with calado panel, white hair
+  // Ang Nasa Upuan (Lolo Entity) — Floating spectral elder ghost in faded barong Tagalog
   loloEntity: {
-    tunic: "#b8c0c9",
-    skin: "#aeb8c2",
-    hair: "#d4d9df",
-    brows: "#4a5260",
-    barongPanel: true,
-    wrinkles: true,
-    noBelt: true,
+    ghost: true,
+    ghostStyle: "barong_elder",
+    tunic: "#9aa4b2",
+    skin: "#9aa6b5",
+    hair: "#cfd6de",
+    aura: "rgba(120, 175, 240, 0.34)",
+    eyeGlow: "#e8f6ff",
   },
   // Mang Carding — Elderly provincial caretaker in brown kamisa de chino + woven straw salakot
   mangCarding: {
@@ -2400,16 +2400,15 @@ const CC_PINOY_CAST = {
     stubble: true,
     noBelt: true,
   },
-  // Ang Kumakatok — Tall rain-soaked shadow visitor in dark hooded cloak & pale ash face
+  // Ang Kumakatok — Floating rain-soaked spectral phantom with dripping matted hood/hair & pale claws
   katokEntity: {
-    tunic: "#161824",
-    dress: "#11131d",
-    skin: "#9aa4b0",
-    hair: "#12141c",
-    brows: "#202432",
-    hoodie: { hood: "#0e1018", cords: "#2c3244", pocket: "#12141f" },
-    shawl: "#1b1f2e",
-    noBelt: true,
+    ghost: true,
+    ghostStyle: "wet_phantom",
+    tunic: "#161c2c",
+    skin: "#96a6b8",
+    hair: "#0a0e18",
+    aura: "rgba(95, 145, 215, 0.36)",
+    eyeGlow: "#d8f0ff",
   },
 
   // 1. Kuya Miko — Delivery Rider / Breadwinner (with yellow ribbon anchor on helmet strap!)
@@ -3160,6 +3159,205 @@ const ccApronDetails = (p, O, AS, beltY, botY, u) => {
     }
   }
 };
+
+/** Authentic Spectral Ghost Renderer for Horror Entities (O.ghost === true).
+ *  Floating semi-transparent tattered shroud (NO stick legs!), cold spectral aura,
+ *  dripping wet hair/hood or faded barong, hollow dark sockets with eerie glowing eyes,
+ *  pale bony reaching claws, and real frame-accurate lip-sync mouth! */
+const ccDrawGhost = (p, O, opts = {}) => {
+  const g = p.g;
+  const f = opts.f || 0;
+  const t = f / 30;
+  const faceTree = opts.face || {};
+  const mouthLo = faceTree.mouth ? Math.max(0, (faceTree.mouth.lo || 0) - (faceTree.mouth.up || 0)) : 0;
+  const talkAmt = Math.min(1, mouthLo / 9.0);
+  const floatY = Math.sin(t * 2.2) * 16;
+  const sway = Math.sin(t * 1.5) * 14;
+  const cx = 300;
+  const cyBase = 480 + floatY;
+
+  g.save();
+  g.lineJoin = "round";
+  g.lineCap = "round";
+
+  // 1. Eerie cold spectral mist aura behind the ghost
+  const aura = g.createRadialGradient(cx, cyBase, 35, cx, cyBase, 290);
+  aura.addColorStop(0, O.aura || "rgba(95, 145, 215, 0.38)");
+  aura.addColorStop(0.55, "rgba(18, 26, 48, 0.28)");
+  aura.addColorStop(1, "rgba(10, 14, 28, 0)");
+  g.fillStyle = aura;
+  g.beginPath(); g.arc(cx, cyBase, 290, 0, Math.PI * 2); g.fill();
+
+  // 2. Floating semi-transparent tattered ghostly body (NO legs — dissolves into mist!)
+  g.save();
+  g.globalAlpha = 0.88;
+  const shroudGrad = g.createLinearGradient(cx, cyBase - 140, cx, cyBase + 410);
+  shroudGrad.addColorStop(0, O.tunic || "#161c2c");
+  shroudGrad.addColorStop(0.68, O.tunic || "#161c2c");
+  shroudGrad.addColorStop(1, "rgba(12, 16, 28, 0.0)");
+  g.fillStyle = shroudGrad;
+  g.strokeStyle = "#070910";
+  g.lineWidth = 9;
+  g.beginPath();
+  g.moveTo(cx - 115, cyBase - 95);
+  g.quadraticCurveTo(cx, cyBase - 135, cx + 115, cyBase - 95);
+  g.quadraticCurveTo(cx + 152, cyBase + 115, cx + 128 + sway * 1.1, cyBase + 365);
+  // Jagged floating tattered wisps at the bottom
+  g.lineTo(cx + 76 + sway * 0.8, cyBase + 295);
+  g.lineTo(cx + 32 + sway * 1.3, cyBase + 395);
+  g.lineTo(cx - 18 + sway * 0.7, cyBase + 310);
+  g.lineTo(cx - 72 + sway * 1.2, cyBase + 385);
+  g.lineTo(cx - 128 + sway * 0.9, cyBase + 345);
+  g.quadraticCurveTo(cx - 150, cyBase + 115, cx - 115, cyBase - 95);
+  g.closePath();
+  g.fill();
+  g.stroke();
+
+  // Cold moonlight spectral rim along shroud
+  g.strokeStyle = "rgba(155, 205, 255, 0.45)";
+  g.lineWidth = 8;
+  g.beginPath();
+  g.moveTo(cx + 110, cyBase - 90);
+  g.quadraticCurveTo(cx + 144, cyBase + 100, cx + 122 + sway, cyBase + 320);
+  g.stroke();
+
+  // Optional Barong Tagalog calado panel for spectral elder
+  if (O.ghostStyle === "barong_elder") {
+    g.fillStyle = "rgba(210, 222, 236, 0.45)";
+    g.strokeStyle = "rgba(70, 82, 102, 0.65)";
+    g.lineWidth = 4;
+    g.strokeRect(cx - 46, cyBase - 95, 92, 140);
+    for (let ey = cyBase - 75; ey <= cyBase + 28; ey += 22) {
+      g.beginPath(); g.moveTo(cx - 34, ey); g.lineTo(cx + 34, ey); g.stroke();
+    }
+  }
+
+  // 3. Pale bony spectral arms + elongated reaching claws!
+  for (const sd of [-1, 1]) {
+    const reach = Math.sin(t * 2.4 + sd) * 14;
+    const sx = cx + sd * 106, sy = cyBase - 68;
+    const ex = cx + sd * 165, ey = cyBase + 38 + reach * 0.5;
+    const hx = cx + sd * 135, hy = cyBase + 112 + reach;
+    // Tattered sleeve draping down from elbow
+    g.fillStyle = O.tunic || "#161c2c";
+    g.strokeStyle = "#070910"; g.lineWidth = 8;
+    g.beginPath();
+    g.moveTo(sx, sy - 16); g.quadraticCurveTo(ex + sd * 24, ey, hx, hy - 10);
+    g.lineTo(ex - sd * 10, ey + 68); g.lineTo(sx - sd * 12, sy + 42); g.closePath();
+    g.fill(); g.stroke();
+    // Pale bony claw hand with 4 tapered fingers
+    g.fillStyle = O.skin || "#96a6b8"; g.strokeStyle = "#070910"; g.lineWidth = 5;
+    g.beginPath(); g.ellipse(hx, hy + 8, 18, 22, sd * -0.2, 0, Math.PI * 2); g.fill(); g.stroke();
+    for (let k = -1.5; k <= 1.5; k += 1) {
+      const fx = hx + k * 9, fy = hy + 22;
+      g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + sd * 4 + k * 3, fy + 28); g.stroke();
+    }
+  }
+
+  // 4. Ghostly Head: sunken gaunt spectral face + dripping wet hair/hood + hollow glowing eyes!
+  const hy = cyBase - 215;
+  const headTilt = Math.sin(t * 1.4) * 0.06;
+  g.save();
+  g.translate(cx, hy);
+  g.rotate(headTilt);
+
+  // Outer wet tattered hood / long dripping dark hair behind face
+  if (O.ghostStyle === "wet_phantom") {
+    g.fillStyle = "#0b0f1c"; g.strokeStyle = "#04060c"; g.lineWidth = 9;
+    g.beginPath();
+    g.moveTo(-125, -40);
+    g.bezierCurveTo(-132, -148, 132, -148, 125, -40);
+    g.quadraticCurveTo(136, 75, 108, 148);
+    g.lineTo(68, 105); g.lineTo(-68, 105); g.lineTo(-108, 148);
+    g.quadraticCurveTo(-136, 75, -125, -40);
+    g.closePath(); g.fill(); g.stroke();
+  }
+
+  // Gaunt sunken pale ash face silhouette
+  const facePath = () => {
+    g.beginPath();
+    g.moveTo(-92, -26);
+    g.bezierCurveTo(-96, -118, 96, -118, 92, -26);
+    g.bezierCurveTo(90, 34, 62, 72, 42, 92);
+    g.quadraticCurveTo(0, 122, -42, 92);
+    g.bezierCurveTo(-62, 72, -90, 34, -92, -26);
+    g.closePath();
+  };
+  g.fillStyle = O.skin || "#96a6b8";
+  facePath(); g.fill();
+
+  // Deep skull/brow shadow & sunken cheek hollows
+  g.save(); facePath(); g.clip();
+  const fsh = g.createLinearGradient(0, -115, 0, 110);
+  fsh.addColorStop(0, "rgba(6, 10, 22, 0.82)");
+  fsh.addColorStop(0.48, "rgba(12, 18, 34, 0.35)");
+  fsh.addColorStop(1, "rgba(12, 18, 34, 0.14)");
+  g.fillStyle = fsh; g.fillRect(-110, -125, 220, 250);
+  // Sunken cheekbone shadows
+  g.fillStyle = "rgba(10, 14, 28, 0.45)";
+  g.beginPath(); g.ellipse(-56, 36, 22, 34, 0.25, 0, Math.PI * 2); g.fill();
+  g.beginPath(); g.ellipse(56, 36, 22, 34, -0.25, 0, Math.PI * 2); g.fill();
+  // Dripping wet hair strands hanging over forehead!
+  if (O.ghostStyle === "wet_phantom") {
+    g.fillStyle = "#080b14";
+    for (const [sx, len, w] of [[-62, 78, 22], [-28, 52, 16], [10, 64, 18], [48, 86, 24], [-78, 125, 18], [76, 128, 18]]) {
+      g.beginPath();
+      g.moveTo(sx - w * 0.5, -115);
+      g.quadraticCurveTo(sx + Math.sin(t * 2 + sx) * 4, -115 + len * 0.6, sx, -115 + len);
+      g.quadraticCurveTo(sx + w * 0.5, -115 + len * 0.5, sx + w * 0.5, -115);
+      g.closePath(); g.fill();
+    }
+  } else {
+    // Wispy white combed-back elder hair
+    g.fillStyle = O.hair || "#cfd6de";
+    g.beginPath();
+    g.moveTo(-96, -24); g.quadraticCurveTo(-98, -118, 0, -120); g.quadraticCurveTo(98, -118, 96, -24);
+    g.quadraticCurveTo(58, -68, 0, -64); g.quadraticCurveTo(-58, -68, -96, -24);
+    g.closePath(); g.fill();
+  }
+  g.restore();
+  g.strokeStyle = "#070910"; g.lineWidth = 8.5;
+  facePath(); g.stroke();
+
+  // Hollow pitch-black sunken eye sockets + eerie glowing spectral pinprick irises + dark drips!
+  for (const sd of [-1, 1]) {
+    const ex = sd * 36, ey = -6;
+    g.fillStyle = "#05070e";
+    g.beginPath(); g.ellipse(ex, ey, 25, 20, sd * 0.14, 0, Math.PI * 2); g.fill();
+    // Dark spectral tears / rain streaks beneath eyes
+    g.strokeStyle = "rgba(8, 12, 24, 0.72)"; g.lineWidth = 6;
+    g.beginPath(); g.moveTo(ex, ey + 18); g.lineTo(ex + sd * 3, ey + 48); g.stroke();
+    // Eerie glowing spectral iris
+    const eg = g.createRadialGradient(ex, ey, 2, ex, ey, 16);
+    eg.addColorStop(0, "#ffffff");
+    eg.addColorStop(0.45, O.eyeGlow || "#c8ebff");
+    eg.addColorStop(1, "rgba(130, 195, 255, 0)");
+    g.fillStyle = eg;
+    g.beginPath(); g.arc(ex, ey, 16, 0, Math.PI * 2); g.fill();
+    g.fillStyle = "#ffffff";
+    g.beginPath(); g.arc(ex, ey, 5.2, 0, Math.PI * 2); g.fill();
+  }
+
+  // Hollow ghostly mouth — DRIVEN BY LIVE LIP-SYNC (talkAmt)!
+  const my = 56;
+  if (talkAmt > 0.06) {
+    const mw = 22 + talkAmt * 14;
+    const mh = 12 + talkAmt * 28;
+    g.fillStyle = "#05040a"; g.strokeStyle = "#2b3244"; g.lineWidth = 5;
+    g.beginPath(); g.ellipse(0, my, mw, mh, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    // Pulsing crimson/cold spectral whisper aura ring
+    g.strokeStyle = "rgba(225, 78, 94, 0.52)"; g.lineWidth = 4.5;
+    g.beginPath(); g.ellipse(0, my, mw + 14 + talkAmt * 10, mh + 10 + talkAmt * 8, 0, 0, Math.PI * 2); g.stroke();
+  } else {
+    g.strokeStyle = "#121622"; g.lineWidth = 6.5;
+    g.beginPath(); g.moveTo(-26, my + 4); g.quadraticCurveTo(0, my - 6, 26, my + 4); g.stroke();
+  }
+
+  g.restore(); // head
+  g.restore(); // alpha
+  g.restore();
+  return {};
+};
 // (expressions live in face.js: blendable reference faces + animated tracks. Old names such as stern / shock / snore still work.)
 
 // ---------------- Roman-era cast (our own designs), built on the Pen / blob / face helpers above ----------------
@@ -3727,6 +3925,7 @@ const drawSkeletonPose = (p, O, opts) => {
 /** front-facing / full-body character renderer. Pass `pose`, `action`, or `skeleton` for full 3D-space articulated movement. */
 export const romanFront = (p, key, opts = {}) => {
   const O = typeof key === "string" ? OUTFITS[key] : key;
+  if (O && O.ghost && typeof ccDrawGhost === "function") return ccDrawGhost(p, O, opts);
   if (opts.pose || opts.skeleton || opts.action) return drawSkeletonPose(p, O, opts);
   const { expr = "neutral", blink = 0, look = 0, facing = 0, seed = 3, L = "hang", R = O.spear ? "spear" : "hang", tilt = 0, headTilt = 0,
     bob = 0, nohelmet = false, web = false, step = 0, yaw = 0, grip = null, layer = null, headDy = 0, lookY = 0, blinkL = 0, blinkR = 0 } = opts;
